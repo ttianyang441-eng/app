@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的衣橱 - AI穿搭搭配</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { display: none; }
+    body { font-family: 'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif; background: #FAFAF8; overflow: hidden; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    input[type="color"] { -webkit-appearance: none; padding: 0; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 8px; }
+    textarea { font-family: inherit; resize: vertical; }
+
+    .app { max-width: 430px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 10px 24px; border-radius: 20px; font-size: 14px; z-index: 999; white-space: nowrap; animation: fadeIn .3s ease; }
+
+    .header { padding: 48px 20px 14px; background: #fff; border-bottom: 1px solid #F0EDE8; }
+    .header-content { display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 22px; font-weight: 700; color: #1A1A1A; }
+    .header p { margin: 4px 0 0; font-size: 13px; color: #999; }
+    .btn-header { background: #1A1A1A; color: #fff; border: none; border-radius: 20px; padding: 8px 18px; font-size: 14px; font-weight: 500; cursor: pointer; }
+    .btn-clear { background: none; border: 1px solid #DDD; border-radius: 20px; padding: 6px 14px; font-size: 13px; color: #999; cursor: pointer; }
+
+    .content { flex: 1; overflow: auto; padding-bottom: 70px; }
+
+    .cat-bar { display: flex; gap: 8px; padding: 14px 20px; overflow-x: auto; scrollbar-width: none; }
+    .cat-btn { padding: 6px 14px; border-radius: 16px; border: none; font-size: 13px; font-weight: 500; background: #F0EDE8; color: #666; cursor: pointer; white-space: nowrap; }
+    .cat-btn.active { background: #1A1A1A; color: #fff; }
+
+    .wardrobe-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; padding: 8px 20px 20px; }
+    .item-card { background: #fff; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.04); border: 1px solid #F0EDE8; }
+    .item-img { width: 100%; aspect-ratio: 1; border-radius: 10px; background: linear-gradient(135deg,var(--c1),var(--c2)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .item-img.photo { background: repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 0 0/14px 14px; }
+    .item-img img { width: 100%; height: 100%; object-fit: contain; }
+    .item-name { font-size: 12px; color: #333; text-align: center; }
+    .item-cat { font-size: 10px; background: var(--c); padding: 2px 8px; border-radius: 8px; }
+
+    .canvas-wrap { background: #fff; border-radius: 20px; padding: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.05); border: 1px solid #F0EDE8; margin: 0 16px 14px; }
+    .canvas { position: relative; width: 100%; height: 400px; background: linear-gradient(180deg,#F8F6F3,#EBE8E2); border-radius: 14px; overflow: hidden; }
+    .slot-placeholder { position: absolute; width: 16%; height: 8%; border: 1.5px dashed #D0CBC3; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #B8B0A6; }
+    .drag-item { position: absolute; cursor: grab; z-index: 10; filter: drop-shadow(0 2px 4px rgba(0,0,0,.12)); user-select: none; }
+    .drag-item:active { cursor: grabbing; z-index: 80; }
+    .drag-handle-remove { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; background: #E74C3C; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .drag-handle-resize { position: absolute; bottom: -4px; right: -4px; width: 20px; height: 20px; cursor: nwse-resize; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.85); border: 1.5px solid #CCC; border-radius: 4px; }
+    .drag-handle-rotate { position: absolute; top: -8px; left: -8px; width: 22px; height: 22px; cursor: grab; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.9); border: 1.5px solid #BBB; border-radius: 50%; }
+    .canvas-hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #B0A89E; background: rgba(255,255,255,.75); padding: 3px 10px; border-radius: 8px; }
+
+    .wish-nudge { background: linear-gradient(135deg,#FFF5F0,#FFEBD9); border-radius: 14px; padding: 12px; margin: 0 16px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; border: 1px dashed #F5C08A; }
+    .wish-nudge p:first-child { margin: 0; font-size: 13px; font-weight: 600; color: #C0392B; }
+    .wish-nudge p:last-child { margin: 2px 0 0; font-size: 11px; color: #999; }
+
+    .outfit-bar { margin: 0 16px 14px; }
+    .outfit-bar p { font-size: 13px; color: #999; margin-bottom: 8px; }
+    .outfit-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .outfit-item { min-width: 60px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 6px 5px; border-radius: 10px; background: #fff; border: 1px solid #F0EDE8; }
+    .outfit-item img { width: 32px; height: 32px; object-fit: contain; border-radius: 6px; }
+    .outfit-item svg { width: 32px; height: 32px; }
+    .outfit-item span { font-size: 9px; color: #666; text-align: center; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .outfit-item.selected { background: #1A1A1A; }
+    .outfit-item.selected span { color: #fff; }
+
+    .outfit-actions { display: flex; gap: 12px; margin: 0 16px; }
+    .btn-action { flex: 1; padding: 14px 0; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-save { border: 1px solid #1A1A1A; background: #fff; color: #1A1A1A; }
+    .btn-tryon { border: none; background: linear-gradient(135deg,#FF6B6B,#EE5A24); color: #fff; box-shadow: 0 4px 14px rgba(238,90,36,.3); }
+
+    .saved-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; padding: 20px; }
+    .saved-card { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.05); border: 1px solid #F0EDE8; }
+    .saved-preview { height: 190px; background: linear-gradient(180deg,#F8F6F3,#EFEDE8); position: relative; }
+    .saved-info { padding: 10px 12px; }
+    .saved-info p:first-child { margin: 0; font-size: 13px; font-weight: 600; }
+    .saved-info p:last-child { margin: 4px 0 0; font-size: 11px; color: #999; }
+
+    .profile-card { background: #fff; margin: 0 16px 16px; border-radius: 20px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,.05); border: 1px solid #F0EDE8; }
+    .avatar-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg,#FF6B6B,#EE5A24); display: flex; align-items: center; justify-content: center; font-size: 28px; color: #fff; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid #F0EDE8; }
+    .avatar-info p:first-child { margin: 0; font-size: 17px; font-weight: 600; }
+    .avatar-info p:last-child { margin: 4px 0 0; font-size: 13px; color: #999; }
+
+    .form-label { font-size: 13px; color: #999; display: block; margin-bottom: 6px; }
+    .form-input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #E8E5E0; font-size: 16px; background: #FAFAF8; outline: none; }
+    .form-row { display: flex; gap: 12px; }
+    .form-col { flex: 1; }
+
+    .menu-list { margin: 0 16px 16px; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.05); border: 1px solid #F0EDE8; }
+    .menu-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; cursor: pointer; border-bottom: 1px solid #F5F2EC; }
+    .menu-icon { width: 36px; height: 36px; border-radius: 10px; background: #F8F6F3; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .menu-text { flex: 1; }
+    .menu-text p:first-child { margin: 0; font-size: 15px; font-weight: 600; color: #1A1A1A; }
+    .menu-text p:last-child { margin: 2px 0 0; font-size: 12px; color: #999; }
+    .menu-badge { font-size: 10px; color: #fff; background: #E74C3C; padding: 2px 6px; border-radius: 8px; margin-right: 4px; }
+    .menu-arrow { color: #CCC; font-size: 14px; }
+
+    .stats-card { margin: 0 16px; background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,.05); border: 1px solid #F0EDE8; }
+    .stats-card h4 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .stat-item { text-align: center; padding: 14px 8px; background: var(--c); border-radius: 12px; }
+    .stat-item p:first-child { margin: 0; font-size: 24px; font-weight: 700; color: var(--c2); }
+    .stat-item p:last-child { margin: 4px 0 0; font-size: 11px; color: #999; }
+
+    .tab-bar { position: absolute; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid #F0EDE8; padding: 6px 0 18px; z-index: 50; }
+    .tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border: none; background: none; cursor: pointer; }
+    .tab-btn span:first-child { font-size: 20px; filter: grayscale(.6); }
+    .tab-btn span:last-child { font-size: 11px; color: #BBB; }
+    .tab-btn.active span:first-child { filter: none; }
+    .tab-btn.active span:last-child { color: #1A1A1A; font-weight: 600; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 100; }
+    .modal-content { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-width: 430px; padding: 20px 20px 40px; max-height: 90vh; overflow: auto; }
+    .modal-pill { width: 36px; height: 4px; background: #DDD; border-radius: 2px; margin: 0 auto 16px; }
+    .modal-title { margin: 0 0 16px; font-size: 18px; font-weight: 700; text-align: center; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+
+    .loader { width: 40px; height: 40px; border: 3px solid #F0EDE8; border-top-color: #FF6B6B; border-radius: 50%; animation: spin 1s linear infinite; }
+
+    .body-svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.35; pointer-events: none; }
+    .body-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0.55; pointer-events: none; }
+
+    .tips-panel { margin-bottom: 12px; }
+    .tips-header { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8E5E0; background: #F8F6F3; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 13px; color: #666; }
+    .tips-header.open { background: #FFF5F0; }
+    .tips-content { background: #fff; border: 1px solid #F0EDE8; border-top: none; border-radius: 0 0 12px 12px; padding: 14px; display: none; }
+    .tips-content.open { display: block; }
+    .tip-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #F8F6F3; }
+    .tip-row:last-child { border-bottom: none; }
+    .tip-icon { font-size: 20px; flex-shrink: 0; width: 28px; text-align: center; }
+    .tip-text p:first-child { margin: 0; font-size: 13px; font-weight: 600; color: #333; }
+    .tip-text p:last-child { margin: 3px 0 0; font-size: 12px; color: #999; line-height: 1.5; }
+
+    .preview-img { display: inline-block; position: relative; }
+    .preview-img img { width: 100px; height: 100px; object-fit: contain; border-radius: 12px; border: 1px solid #E8E5E0; background: repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 0 0/14px 14px; }
+    .preview-img .remove { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: #E74C3C; color: #fff; border: none; font-size: 12px; cursor: pointer; }
+
+    .photo-picker { display: flex; gap: 8px; }
+    .photo-btn { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid #E8E5E0; background: #fff; font-size: 13px; cursor: pointer; color: #555; }
+
+    .processing { text-align: center; padding: 24px 0; }
+    .processing p:first-child { font-size: 14px; color: #666; margin: 12px 0 0; font-weight: 500; }
+    .processing p:last-child { font-size: 12px; color: #BBB; margin: 6px 0 0; }
+    .api-key-hint { font-size: 11px; color: #E67E22; margin: 6px 0 0; }
+
+    .log-item { display: flex; gap: 12px; margin-bottom: 18px; position: relative; }
+    .log-icon { width: 28px; height: 28px; border-radius: 50%; background: var(--c); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .log-line { width: 2px; flex: 1; background: #F0EDE8; margin: 4px auto 0; }
+    .log-content { flex: 1; padding-bottom: 4px; }
+    .log-tags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .log-tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+    .log-tag.update { color: #3498DB; background: rgba(52,152,219,.15); }
+    .log-tag.feedback { color: #27AE60; background: rgba(39,174,96,.15); }
+    .log-tag.roadmap { color: #F39C12; background: rgba(243,156,18,.15); }
+    .log-date { font-size: 11px; color: #BBB; font-family: monospace; }
+    .log-title { margin: 0; font-size: 14px; font-weight: 600; color: #1A1A1A; }
+    .log-desc { margin: 6px 0 0; font-size: 13px; color: #666; line-height: 1.5; }
+    .log-status { display: inline-block; margin-top: 6px; font-size: 11px; color: #999; background: #F8F6F3; padding: 2px 8px; border-radius: 6px; }
+
+    .wishlist-item { padding: 14px 0; border-bottom: 1px solid #F5F2EC; display: flex; gap: 12px; }
+    .wishlist-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--c); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .wishlist-text { flex: 1; }
+    .wishlist-text p:first-child { margin: 0; font-size: 14px; font-weight: 600; color: #333; }
+    .wishlist-tags { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+    .wishlist-tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; }
+    .wishlist-tag.cat { background: var(--c); color: var(--c2); }
+    .wishlist-tag.meta { color: #666; background: #F0EDE8; }
+    .wishlist-date { margin: 4px 0 0; font-size: 11px; color: #BBB; }
+    .wishlist-del { background: none; border: none; color: #BBB; font-size: 20px; cursor: pointer; padding: 0 4px; }
+
+    .fb-types { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .fb-type { padding: 8px 14px; border-radius: 12px; border: 1.5px solid #E8E5E0; background: #fff; color: #666; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .fb-type.active { border-color: var(--c); background: var(--c2); color: var(--c); }
+
+    .hidden { display: none !important; }
+
+    .del-confirm { background: #FFF5F5; border-radius: 14px; padding: 16px; text-align: center; }
+    .del-confirm p { margin: 0 0 12px; font-size: 14px; color: #E74C3C; font-weight: 600; }
+    .del-actions { display: flex; gap: 12px; }
+    .del-actions button { flex: 1; padding: 10px 0; border-radius: 10px; font-size: 14px; cursor: pointer; }
+
+    .edit-preview { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 14px; background: linear-gradient(135deg,var(--c1),var(--c2)); border-radius: 16px; }
+    .edit-preview svg { width: 64px; height: 64px; }
+    .edit-preview img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 0 0/14px 14px; }
+    .edit-title p:first-child { margin: 0; font-size: 17px; font-weight: 700; }
+    .edit-title p:last-child { margin: 4px 0 0; font-size: 13px; color: #999; }
+
+    .tryon-canvas { height: 420px; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg,#F8F6F3,#EFEDE8); position: relative; }
+    .tryon-loader { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    .tryon-loader p { font-size: 14px; color: #999; }
+    .tryon-result { width: 100%; height: 100%; position: relative; }
+    .tryon-badge { position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(255,255,255,.92); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(8px); }
+    .tryon-badge p:first-child { margin: 0; font-size: 12px; font-weight: 600; }
+    .tryon-badge p:last-child { margin: 4px 0 0; font-size: 11px; color: #999; }
+
+    .info-box { background: #F0F7FF; border-radius: 12px; padding: 12px; }
+    .info-box p { margin: 0; font-size: 12px; color: #3498DB; line-height: 1.6; }
+    .info-box.gray { background: #F8F6F3; }
+    .info-box.gray p { color: #666; }
+
+    .fb-history { background: #F8F6F3; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+    .fb-history h4 { margin: 0 0 8px; font-size: 12px; color: #666; font-weight: 600; }
+    .fb-item { padding: 6px 0; border-bottom: 1px solid #EDE8E0; font-size: 12px; }
+    .fb-item:last-child { border-bottom: none; }
+    .fb-item-header { display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .fb-item-date { color: #666; }
+    .fb-item-status { color: #27AE60; }
+    .fb-item-content { margin: 0; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .processing-state { text-align: center; padding: 24px 0; }
+    .processing-state .loader { margin: 0 auto; }
+    .processing-state p:first-of-type { font-size: 14px; color: #666; margin: 12px 0 0; font-weight: 500; }
+    .processing-state p:last-of-type { font-size: 12px; color: #BBB; margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app"></div>
+
+  <script>
+    // ========== 严格按照 JSX 代码实现 ==========
+    // remove.bg API Key - 来自源代码
+    const REMOVEBG_API_KEY = "UZbuA7jG3RQ6oaB6C1DprDGF";
+
+    const CATS = [
+      { id: "tops", name: "上衣", icon: "👕", color: "#FF6B6B" },
+      { id: "bottoms", name: "裤子", icon: "👖", color: "#4ECDC4" },
+      { id: "skirts", name: "裙子", icon: "👗", color: "#FFB5E8" },
+      { id: "shoes", name: "鞋子", icon: "👟", color: "#F9D56E" },
+      { id: "hats", name: "帽子", icon: "🧢", color: "#9B59B6" },
+      { id: "bags", name: "包包", icon: "👜", color: "#E67E22" },
+      { id: "scarves", name: "丝巾", icon: "🧣", color: "#1ABC9C" },
+      { id: "jewelry", name: "首饰", icon: "💍", color: "#3498DB" },
+    ];
+
+    const INIT = [
+      { id: "s1", category: "tops", name: "白色T恤", color: "#F5F5F5", accent: "#E0E0E0", pattern: "plain", photo: null },
+    ];
+
+    const SLOTS = [
+      { id: "hat", name: "帽子", top: 5, left: 50, sz: 72, cats: ["hats"], zBase: 50 },
+      { id: "top", name: "上衣", top: 28, left: 50, sz: 140, cats: ["tops"], zBase: 30 },
+      { id: "accessory", name: "首饰/丝巾", top: 24, left: 82, sz: 48, cats: ["jewelry", "scarves"], zBase: 60 },
+      { id: "bottom", name: "下装", top: 52, left: 50, sz: 130, cats: ["bottoms", "skirts"], zBase: 20 },
+      { id: "bag", name: "包包", top: 50, left: 84, sz: 52, cats: ["bags"], zBase: 55 },
+      { id: "shoe", name: "鞋子", top: 76, left: 50, sz: 80, cats: ["shoes"], zBase: 10 },
+    ];
+
+    const SAMPLE_LOG = [
+      { id: "log0", type: "update", version: "v0.8", date: "2026-05-05", title: "单品自由旋转 + remove.bg 云端抠图上线", content: "搭配画布新增左上角旋转手柄，长按拖拽可360°旋转单品，接近0°自动吸附方便回正。接入 remove.bg API 实现云端AI抠图，上传衣物照片自动去除背景输出透明底PNG，复杂背景实拍也能处理。", tags: ["核心功能", "搭配体验"] },
+      { id: "log1", type: "update", version: "v0.7", date: "2026-04-28", title: "智能分层搭配系统", content: "搭配画布根据品类自动分配图层层级和大小，外套最上层最大，内搭缩小露出领口，配饰缩放后放在角落，整体有空间层次感。", tags: ["核心功能", "搭配体验"] },
+      { id: "log2", type: "update", version: "v0.6", date: "2026-04-15", title: "拖拽移动 + 自由缩放上线", content: "新增搭配页面单品自由拖拽和缩放功能，不再受固定位置限制。上衣、裤子支持放大到完全覆盖身形。", tags: ["新功能", "搭配体验"] },
+      { id: "log3", type: "update", version: "v0.5", date: "2026-04-12", title: "拍照上传 + 全身照功能", content: "支持拍照/相册上传真实衣物照片替代SVG图标；支持上传全身照作为搭配画布背景；增加详细的拍摄指南。", tags: ["新功能", "真实体验"] },
+      { id: "log4", type: "feedback", date: "2026-04-10", title: "用户反馈：希望能编辑和删除单品", content: "已采纳，在v0.4版本上线了单品编辑和删除功能。", status: "已完成", tags: ["用户建议"] },
+      { id: "log5", type: "roadmap", date: "预计2026-06", title: "即将上线：真实AI试穿合成", content: "接入VTON扩散模型，实现照片级的衣服穿到身上的效果。", status: "规划中", tags: ["核心功能"] },
+    ];
+
+    const CLOTH_TIPS = [
+      { icon: "📐", title: "平铺拍摄", desc: "将衣物平铺在干净的桌面或地板上，从正上方垂直拍摄" },
+      { icon: "🤍", title: "纯色背景", desc: "优先选择白色/浅灰色背景，深色衣服可用浅色床单" },
+      { icon: "💡", title: "均匀光线", desc: "使用自然光（窗边）或白色灯光，避免直射阳光产生强烈阴影" },
+      { icon: "👔", title: "整理平整", desc: "拍前熨平或抚平褶皱，扣好纽扣，拉上拉链，展示完整形态" },
+      { icon: "📱", title: "完整收入", desc: "确保衣物完整在画面内，四周留一点空白方便自动抠图" },
+      { icon: "🚫", title: "避免干扰", desc: "背景不要有其他物品，不要有明显花纹的桌布或床单" },
+    ];
+
+    const BODY_TIPS = [
+      { icon: "🧍", title: "自然站姿", desc: "双脚微分与肩同宽，双手自然下垂，面向镜头正面站立" },
+      { icon: "📏", title: "全身入镜", desc: "从头顶到脚底完整收入画面，建议让朋友帮拍或使用定时自拍" },
+      { icon: "👕", title: "穿着贴身", desc: "穿合身的纯色衣物（如黑色打底衫+修身裤），方便AI识别身体轮廓" },
+      { icon: "💡", title: "光线充足", desc: "面对光源站立（窗前/灯前），确保全身光线均匀，没有大面积阴影" },
+      { icon: "🤍", title: "简洁背景", desc: "选择白墙或浅色纯色背景，避免杂乱的家居环境" },
+      { icon: "📐", title: "镜头平齐", desc: "手机放在腰部高度拍摄（不要从上往下或从下往上），减少身材变形" },
+    ];
+
+    let state = {
+      tab: "wardrobe",
+      items: [...INIT],
+      selCat: "all",
+      outfit: {},
+      positions: {},
+      saved: [],
+      wishlist: [],
+      showWish: false,
+      wishCat: "tops",
+      wishDesc: "",
+      wishBudget: "",
+      wishColor: "",
+      showLog: false,
+      showFeedback: false,
+      fbType: "bug",
+      fbContent: "",
+      fbContact: "",
+      mySubmissions: [],
+      showTryOn: false,
+      tryLoad: false,
+      tryDone: false,
+      showAdd: false,
+      nCat: "tops",
+      nName: "",
+      nColor: "#5B9BD5",
+      nPhoto: null,
+      nProcessing: false,
+      nBgStatus: "",
+      profSet: false,
+      ht: "170",
+      wt: "65",
+      bodyPhoto: null,
+      editItem: null,
+      eName: "",
+      eCat: "",
+      eColor: "",
+      ePhoto: null,
+      eProcessing: false,
+      eBgStatus: "",
+      delCfm: false,
+      toast: "",
+      tipsOpen: {},
+    };
+
+    // ========== 本地抠图实现（无需API，免费无限次） ==========
+    async function removeBackgroundLocal(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const data = imageData.data;
+
+          // 找到四个角的颜色作为背景色参考（取平均值）
+          const corners = [
+            [0, 0], [canvas.width - 1, 0], [0, canvas.height - 1], [canvas.width - 1, canvas.height - 1]
+          ];
+          let bgR = 0, bgG = 0, bgB = 0;
+          corners.forEach(([x, y]) => {
+            const i = (y * canvas.width + x) * 4;
+            bgR += data[i]; bgG += data[i + 1]; bgB += data[i + 2];
+          });
+          bgR /= 4; bgG /= 4; bgB /= 4;
+
+          // 颜色相似度阈值
+          const threshold = 60;
+
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+            if (dist < threshold) {
+              // 平滑边缘
+              const alpha = Math.max(0, (dist / threshold) * 255);
+              data[i + 3] = alpha;
+            }
+          }
+
+          ctx.putImageData(imageData, 0, 0);
+          resolve({ url: canvas.toDataURL('image/png'), success: true });
+        };
+        img.onerror = () => resolve({ url: dataUrl, success: false, error: "图片加载失败" });
+        img.src = dataUrl;
+      });
+    }
+
+    // ========== remove.bg 云端抠图实现 ==========
+    async function removeBackground(dataUrl) {
+      // 优先尝试云端，失败自动降级到本地
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const formData = new FormData();
+      formData.append("image_file", blob, "photo.jpg");
+      formData.append("size", "preview");
+      formData.append("type", "product");
+
+      try {
+        const apiRes = await fetch("https://api.remove.bg/v1.0/removebg", {
+          method: "POST",
+          headers: { "X-Api-Key": REMOVEBG_API_KEY },
+          body: formData,
+        });
+        if (apiRes.ok) {
+          const resultBlob = await apiRes.blob();
+          return { url: URL.createObjectURL(resultBlob), success: true };
+        }
+        // 降级到本地抠图
+        console.log("remove.bg 不可用，降级到本地抠图");
+        return await removeBackgroundLocal(dataUrl);
+      } catch (e) {
+        // 网络错误，降级到本地抠图
+        console.log("remove.bg 网络错误，降级到本地抠图");
+        return await removeBackgroundLocal(dataUrl);
+      }
+    }
+
+    function showToast(msg) {
+      state.toast = msg;
+      render();
+      setTimeout(() => { state.toast = ""; render(); }, 2000);
+    }
+
+    function renderItemSVG(item, size = 80) {
+      const c = item.category;
+      const gid = `g-${item.id}-${size}-${Math.random().toString(36).slice(2,6)}`;
+      if (item.photo) {
+        return `<img src="${item.photo}" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:0;pointer-events:none;display:block;background:transparent;"/>`;
+      }
+      let shape = '';
+      if (c === "tops") shape = `<path d="M22 28L35 16L50 22L65 16L78 28L73 44L66 40L66 82L34 82L34 40L27 44Z" stroke="rgba(0,0,0,.08)" stroke-width=".7"/><line x1="50" y1="22" x2="50" y2="42" stroke="rgba(0,0,0,.06)" stroke-width=".6"/><ellipse cx="50" cy="20" rx="8" ry="4" fill="none" stroke="rgba(0,0,0,.06)" stroke-width=".6"/>${item.pattern === 'stripe' ? [32,42,52,62,72].map(y => `<line x1="35" y1="${y}" x2="65" y2="${y}" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>`).join('') : ''}`;
+      else if (c === "bottoms") shape = `<path d="M30 12L70 12L72 20L64 88L54 88L50 48L46 88L36 88L28 20Z" stroke="rgba(0,0,0,.08)" stroke-width=".7"/><line x1="50" y1="20" x2="50" y2="46" stroke="rgba(0,0,0,.06)" stroke-width=".6"/>`;
+      else if (c === "skirts") shape = `<path d="M32 12L68 12L80 88L20 88Z" stroke="rgba(0,0,0,.08)" stroke-width=".7"/>${item.pattern === 'floral' ? [{x:38,y:35},{x:62,y:30},{x:50,y:55},{x:32,y:60},{x:65,y:65}].map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="rgba(255,255,255,.3)"/>`).join('') : ''}`;
+      else if (c === "shoes") shape = `<path d="M18 52L30 36L70 36L82 52L84 68L78 72L22 72L16 68Z" stroke="rgba(0,0,0,.08)" stroke-width=".7"/>`;
+      else if (c === "hats") shape = `<ellipse cx="50" cy="64" rx="38" ry="10" fill="${item.accent}"/><ellipse cx="50" cy="44" rx="26" ry="24" stroke="rgba(0,0,0,.08)" stroke-width=".7"/>`;
+      else if (c === "bags") shape = `<rect x="24" y="34" width="52" height="46" rx="6"/><path d="M38 34Q38 16 50 16Q62 16 62 34" fill="none" stroke="${item.accent}" stroke-width="3.5" stroke-linecap="round"/>`;
+      else if (c === "scarves") shape = `<path d="M18 24Q50 12 82 24Q78 40 50 34Q22 40 18 24Z"/><path d="M42 34L36 86L44 82L52 86L46 34Z" fill="${item.accent}" opacity=".85"/>`;
+      else if (c === "jewelry") shape = `<path d="M26 24Q50 12 74 24Q70 32 50 28Q30 32 26 24Z" fill="none" stroke="${item.color}" stroke-width="2"/><circle cx="50" cy="52" r="7" fill="${item.color}"/><circle cx="50" cy="52" r="3" fill="rgba(255,255,255,.3)"/>`;
+
+      return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="pointer-events:none;display:block;">
+        <defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${item.color}"/><stop offset="60%" stop-color="${item.accent}"/></linearGradient></defs>
+        <g fill="url(#${gid})">${shape}</g>
+      </svg>`;
+    }
+
+    function renderBodySVG() {
+      return `<svg class="body-svg" viewBox="0 0 200 380">
+        <defs><linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#E8D5C4"/><stop offset="100%" stop-color="#D4C0AE"/></linearGradient></defs>
+        <ellipse cx="100" cy="40" rx="22" ry="24" fill="url(#bodyGrad)"/>
+        <rect x="88" y="64" width="24" height="16" rx="4" fill="url(#bodyGrad)"/>
+        <path d="M60 80Q100 75 140 80L145 200Q100 205 55 200Z" fill="#D8C8B8"/>
+        <path d="M72 200L68 320L82 322L92 220Z" fill="#D8C8B8"/>
+        <path d="M128 200L132 320L118 322L108 220Z" fill="#D8C8B8"/>
+        <path d="M55 84L42 100L38 160L52 162L60 110Z" fill="#D8C8B8"/>
+        <path d="M145 84L158 100L162 160L148 162L140 110Z" fill="#D8C8B8"/>
+      </svg>`;
+    }
+
+    let dragState = null;
+
+    function startDrag(e, slotId, type) {
+      e.preventDefault();
+      e.stopPropagation();
+      const canvas = document.querySelector('.canvas');
+      const rect = canvas.getBoundingClientRect();
+      const pos = state.positions[slotId] || SLOTS.find(s => s.id === slotId);
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      dragState = {
+        slotId,
+        type,
+        startX: clientX,
+        startY: clientY,
+        startTop: pos.top,
+        startLeft: pos.left,
+        startSz: pos.sz || 80,
+        startRot: pos.rot || 0,
+        cx: rect.left + (pos.left / 100) * rect.width,
+        cy: rect.top + (pos.top / 100) * rect.height,
+        rect
+      };
+
+      const moveHandler = type === 'move' ? handleMove : type === 'resize' ? handleResize : handleRotate;
+      const upHandler = (ev) => {
+        ev.preventDefault();
+        dragState = null;
+        document.removeEventListener('mousemove', moveHandler);
+        document.removeEventListener('mouseup', upHandler);
+        document.removeEventListener('touchmove', moveHandler);
+        document.removeEventListener('touchend', upHandler);
+      };
+
+      document.addEventListener('mousemove', moveHandler, { passive: false });
+      document.addEventListener('mouseup', upHandler);
+      document.addEventListener('touchmove', moveHandler, { passive: false });
+      document.addEventListener('touchend', upHandler);
+    }
+
+    function handleMove(e) {
+      if (!dragState) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const dx = (clientX - dragState.startX) / dragState.rect.width * 100;
+      const dy = (clientY - dragState.startY) / dragState.rect.height * 100;
+
+      state.positions[dragState.slotId] = {
+        ...state.positions[dragState.slotId],
+        top: Math.max(2, Math.min(98, dragState.startTop + dy)),
+        left: Math.max(2, Math.min(98, dragState.startLeft + dx))
+      };
+      render();
+    }
+
+    function handleResize(e) {
+      if (!dragState) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const delta = ((clientX - dragState.startX) + (clientY - dragState.startY)) * 0.8;
+
+      state.positions[dragState.slotId] = {
+        ...state.positions[dragState.slotId],
+        sz: Math.max(24, Math.min(300, dragState.startSz + delta))
+      };
+      render();
+    }
+
+    function handleRotate(e) {
+      if (!dragState) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      const startAngle = Math.atan2(dragState.startY - dragState.cy, dragState.startX - dragState.cx) * (180 / Math.PI);
+      const curAngle = Math.atan2(clientY - dragState.cy, clientX - dragState.cx) * (180 / Math.PI);
+      let newRot = dragState.startRot + (curAngle - startAngle);
+
+      if (Math.abs(newRot % 360) < 5 || Math.abs(newRot % 360) > 355) {
+        newRot = Math.round(newRot / 360) * 360;
+      }
+
+      state.positions[dragState.slotId] = {
+        ...state.positions[dragState.slotId],
+        rot: newRot
+      };
+      render();
+    }
+
+    function addToOutfit(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      const slot = SLOTS.find(s => s.cats.includes(item.category));
+      if (!slot) return;
+
+      state.outfit = { ...state.outfit, [slot.id]: item.id };
+      if (!state.positions[slot.id]) {
+        state.positions[slot.id] = { top: slot.top, left: slot.left, sz: slot.sz };
+      }
+      render();
+      showToast(`已添加 ${item.name}`);
+    }
+
+    function removeFromOutfit(slotId) {
+      const newOutfit = { ...state.outfit };
+      delete newOutfit[slotId];
+      const newPos = { ...state.positions };
+      delete newPos[slotId];
+      state.outfit = newOutfit;
+      state.positions = newPos;
+      render();
+    }
+
+    function saveOutfit() {
+      if (Object.keys(state.outfit).length < 2) {
+        showToast("至少选择2件单品");
+        return;
+      }
+      state.saved.push({
+        ...state.outfit,
+        id: Date.now(),
+        date: new Date().toLocaleDateString("zh-CN"),
+        pos: { ...state.positions }
+      });
+      showToast("搭配已保存！");
+      render();
+    }
+
+    function startTryOn() {
+      if (!state.profSet) {
+        showToast("请先在「我的」设置身高体重");
+        return;
+      }
+      if (!Object.keys(state.outfit).length) {
+        showToast("请先选择单品");
+        return;
+      }
+      state.showTryOn = true;
+      state.tryLoad = true;
+      state.tryDone = false;
+      render();
+      setTimeout(() => {
+        state.tryLoad = false;
+        state.tryDone = true;
+        render();
+      }, 2500);
+    }
+
+    async function handleAddPhoto(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas");
+          const max = 500;
+          let w = img.width, h = img.height;
+          if (w > max || h > max) { if (w > h) { h = h * max / w; w = max; } else { w = w * max / h; h = max; } }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const resized = canvas.toDataURL("image/jpeg", 0.9);
+
+          if (REMOVEBG_API_KEY === "YOUR_API_KEY") {
+            state.nBgStatus = "no-key";
+            state.nPhoto = resized;
+            state.nProcessing = false;
+          } else {
+            state.nProcessing = true;
+            state.nBgStatus = "";
+            render();
+
+            const result = await removeBackground(resized);
+            state.nProcessing = false;
+            state.nBgStatus = result.success ? "success" : "failed";
+            state.nPhoto = result.url;
+          }
+          render();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleEditPhoto(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas");
+          const max = 500;
+          let w = img.width, h = img.height;
+          if (w > max || h > max) { if (w > h) { h = h * max / w; w = max; } else { w = w * max / h; h = max; } }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const resized = canvas.toDataURL("image/jpeg", 0.9);
+
+          if (REMOVEBG_API_KEY === "YOUR_API_KEY") {
+            state.eBgStatus = "no-key";
+            state.ePhoto = resized;
+            state.eProcessing = false;
+          } else {
+            state.eProcessing = true;
+            state.eBgStatus = "";
+            render();
+
+            const result = await removeBackground(resized);
+            state.eProcessing = false;
+            state.eBgStatus = result.success ? "success" : "failed";
+            state.ePhoto = result.url;
+          }
+          render();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addItem() {
+      if (!state.nName.trim()) {
+        showToast("请输入名称");
+        return;
+      }
+      state.items.push({
+        id: `u${Date.now()}`,
+        category: state.nCat,
+        name: state.nName,
+        color: state.nColor,
+        accent: state.nColor + "CC",
+        pattern: "plain",
+        photo: state.nPhoto
+      });
+      state.nName = "";
+      state.nPhoto = null;
+      state.nBgStatus = "";
+      state.showAdd = false;
+      showToast("已添加！");
+      render();
+    }
+
+    function openEdit(item) {
+      state.editItem = item;
+      state.eName = item.name;
+      state.eCat = item.category;
+      state.eColor = item.color;
+      state.ePhoto = item.photo;
+      state.eBgStatus = "";
+      state.delCfm = false;
+      render();
+    }
+
+    function saveEdit() {
+      state.items = state.items.map(i => i.id !== state.editItem.id ? i : {
+        ...i,
+        name: state.eName,
+        category: state.eCat,
+        color: state.eColor,
+        accent: state.eColor + "CC",
+        photo: state.ePhoto
+      });
+      if (state.eCat !== state.editItem.category) {
+        state.outfit = Object.fromEntries(
+          Object.entries(state.outfit).filter(([k, v]) => v !== state.editItem.id)
+        );
+      }
+      state.editItem = null;
+      showToast("已保存");
+      render();
+    }
+
+    function deleteItem() {
+      state.outfit = Object.fromEntries(
+        Object.entries(state.outfit).filter(([k, v]) => v !== state.editItem.id)
+      );
+      state.items = state.items.filter(i => i.id !== state.editItem.id);
+      state.editItem = null;
+      state.delCfm = false;
+      showToast("已删除");
+      render();
+    }
+
+    function addWishlistItem() {
+      if (!state.wishDesc.trim()) {
+        showToast("请描述你想要的单品");
+        return;
+      }
+      state.wishlist.push({
+        id: Date.now(),
+        category: state.wishCat,
+        desc: state.wishDesc,
+        budget: state.wishBudget,
+        color: state.wishColor,
+        date: new Date().toLocaleDateString("zh-CN")
+      });
+      state.wishDesc = "";
+      state.wishBudget = "";
+      state.wishColor = "";
+      state.showWish = false;
+      showToast("已加入心愿单！");
+      render();
+    }
+
+    function removeWishlist(id) {
+      state.wishlist = state.wishlist.filter(w => w.id !== id);
+      showToast("已移除");
+      render();
+    }
+
+    function submitFeedback() {
+      if (!state.fbContent.trim()) {
+        showToast("请填写反馈内容");
+        return;
+      }
+      state.mySubmissions = [{
+        id: Date.now(),
+        type: state.fbType,
+        content: state.fbContent,
+        contact: state.fbContact,
+        date: new Date().toLocaleDateString("zh-CN"),
+        status: "已提交"
+      }, ...state.mySubmissions];
+      state.fbContent = "";
+      state.fbContact = "";
+      state.showFeedback = false;
+      showToast("反馈已提交，感谢！");
+      render();
+    }
+
+    function renderStaticBody(outfit, small = false) {
+      const scale = small ? 0.55 : 1;
+      let html = '';
+      const sortedSlots = [...SLOTS].sort((a, b) => (a.zBase || 0) - (b.zBase || 0));
+
+      if (state.bodyPhoto) {
+        html += `<img src="${state.bodyPhoto}" class="body-photo"/>`;
+      } else {
+        html += renderBodySVG();
+      }
+
+      sortedSlots.forEach(slot => {
+        const itemId = outfit[slot.id];
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        const pos = outfit.pos?.[slot.id] || { top: slot.top, left: slot.left, sz: slot.sz };
+        const sz = (pos.sz || slot.sz) * scale;
+        const rot = pos.rot || 0;
+        html += `<div style="position:absolute;top:${pos.top}%;left:${pos.left}%;transform:translate(-50%,-50%) rotate(${rot}deg);z-index:${slot.zBase || 10};width:${sz}px;height:${sz}px;">
+          ${item.photo ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:contain;"/>` : renderItemSVG(item, sz)}
+        </div>`;
+      });
+      return html;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const { tab, items, selCat, outfit, positions, saved, wishlist, profSet, ht, wt, bodyPhoto, toast, tipsOpen } = state;
+
+      let html = '';
+
+      if (toast) {
+        html += `<div class="toast">${toast}</div>`;
+      }
+
+      const titles = {
+        wardrobe: ['我的衣橱', `${items.length} 件 · 点击编辑/删除`],
+        outfit: ['搭配试衣', '拖拽移动 · 右下↘缩放 · 左上↺旋转'],
+        saved: ['搭配方案', `${saved.length} 套`],
+        profile: ['我的', '个人设置']
+      };
+      const [title, subtitle] = titles[tab];
+
+      html += `<div class="header"><div class="header-content"><div><h1>${title}</h1><p>${subtitle}</p></div>`;
+      if (tab === 'wardrobe') html += `<button class="btn-header" onclick="state.showAdd=true;render();">+ 添加</button>`;
+      if (tab === 'outfit' && Object.keys(outfit).length > 0) {
+        html += `<button class="btn-clear" onclick="state.outfit={};state.positions={};render();">清空</button>`;
+      }
+      html += `</div></div>`;
+
+      html += `<div class="content">`;
+
+      if (tab === 'wardrobe') {
+        html += `<div class="cat-bar">`;
+        html += `<button class="cat-btn ${selCat === 'all' ? 'active' : ''}" onclick="state.selCat='all';render();">全部</button>`;
+        CATS.forEach(c => {
+          html += `<button class="cat-btn ${selCat === c.id ? 'active' : ''}" onclick="state.selCat='${c.id}';render();">${c.icon} ${c.name}</button>`;
+        });
+        html += `</div>`;
+
+        const filtered = selCat === 'all' ? items : items.filter(i => i.category === selCat);
+        html += `<div class="wardrobe-grid">`;
+        filtered.forEach(item => {
+          const cat = CATS.find(c => c.id === item.category);
+          html += `<div class="item-card" onclick="openEdit(state.items.find(i => i.id === '${item.id}'))">
+            <div class="item-img ${item.photo ? 'photo' : ''}" style="--c1:${item.color}15;--c2:${item.color}25;--c:${cat.color}20;">
+              ${item.photo ? `<img src="${item.photo}"/>` : renderItemSVG(item, 52)}
+            </div>
+            <span class="item-name">${item.name}</span>
+            <span class="item-cat" style="--c:${cat.color}20;color:${cat.color}">${cat.name}</span>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+
+      if (tab === 'outfit') {
+        html += `<div class="canvas-wrap"><div class="canvas">`;
+        if (bodyPhoto) {
+          html += `<img src="${bodyPhoto}" class="body-photo"/>`;
+        } else {
+          html += renderBodySVG();
+        }
+
+        SLOTS.forEach(slot => {
+          if (!outfit[slot.id]) {
+            html += `<div class="slot-placeholder" style="top:${slot.top-4}%;left:${slot.left-8}%;">+ ${slot.name}</div>`;
+          }
+        });
+
+        SLOTS.forEach(slot => {
+          const itemId = outfit[slot.id];
+          const item = items.find(i => i.id === itemId);
+          if (!item) return;
+          const pos = positions[slot.id] || { top: slot.top, left: slot.left, sz: slot.sz, rot: 0 };
+          const sz = pos.sz || slot.sz;
+          const rot = pos.rot || 0;
+          const baseZ = slot.zBase || 10;
+
+          html += `<div class="drag-item" style="top:${pos.top}%;left:${pos.left}%;transform:translate(-50%,-50%) rotate(${rot}deg);width:${sz}px;height:${sz}px;z-index:${baseZ};" onmousedown="startDrag(event,'${slot.id}','move')" ontouchstart="startDrag(event,'${slot.id}','move')">
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+              ${item.photo ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:contain;pointer-events:none;"/>` : renderItemSVG(item, sz)}
+            </div>
+            <div class="drag-handle-remove" onmousedown="event.stopPropagation();removeFromOutfit('${slot.id}')" ontouchstart="event.stopPropagation();removeFromOutfit('${slot.id}')">×</div>
+            <div class="drag-handle-resize" onmousedown="startDrag(event,'${slot.id}','resize')" ontouchstart="startDrag(event,'${slot.id}','resize')">
+              <svg width="10" height="10" viewBox="0 0 10 10" style="pointer-events:none;"><path d="M8 2L2 8M8 5L5 8" stroke="#999" stroke-width="1.2" stroke-linecap="round"/></svg>
+            </div>
+            <div class="drag-handle-rotate" onmousedown="startDrag(event,'${slot.id}','rotate')" ontouchstart="startDrag(event,'${slot.id}','rotate')">
+              <svg width="12" height="12" viewBox="0 0 16 16" style="pointer-events:none;"><path d="M13.5 3.5A6.5 6.5 0 1 0 14 8" stroke="#888" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M14 3L14 6.5L10.5 6.5" stroke="#888" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>`;
+        });
+
+        if (Object.keys(outfit).length > 0) {
+          html += `<div class="canvas-hint">拖拽移动 · 右下↘缩放 · 左上↺旋转</div>`;
+        }
+        html += `</div></div>`;
+
+        if (Object.keys(outfit).length > 0) {
+          html += `<div class="wish-nudge" onclick="state.showWish=true;render();">
+            <span style="font-size:22px;">💭</span>
+            <div style="flex:1">
+              <p>觉得还缺一件？加入心愿单</p>
+              <p>记录你想要的单品，方便后续购买参考</p>
+            </div>
+            <span style="color:#C0392B;font-size:14px;">+</span>
+          </div>`;
+        }
+
+        html += `<div class="outfit-bar"><p>从衣橱选择：</p><div class="outfit-items">`;
+        items.forEach(item => {
+          const selected = Object.values(outfit).includes(item.id);
+          html += `<div class="outfit-item ${selected ? 'selected' : ''}" onclick="addToOutfit('${item.id}')">
+            ${item.photo ? `<img src="${item.photo}"/>` : renderItemSVG(item, 32)}
+            <span>${item.name}</span>
+          </div>`;
+        });
+        html += `</div></div>`;
+
+        html += `<div class="outfit-actions">
+          <button class="btn-action btn-save" onclick="saveOutfit()">保存搭配</button>
+          <button class="btn-action btn-tryon" onclick="startTryOn()">✨ AI试穿</button>
+        </div>`;
+      }
+
+      if (tab === 'saved') {
+        if (saved.length === 0) {
+          html += `<div class="empty-state"><div class="icon">👗</div><p>还没有保存的搭配</p></div>`;
+        } else {
+          html += `<div class="saved-grid">`;
+          saved.forEach((o, i) => {
+            html += `<div class="saved-card">
+              <div class="saved-preview">${renderStaticBody(o, true)}</div>
+              <div class="saved-info"><p>方案 ${i+1}</p><p>${o.date}</p></div>
+            </div>`;
+          });
+          html += `</div>`;
+        }
+      }
+
+      if (tab === 'profile') {
+        html += `<div class="profile-card">
+          <div class="avatar-row">
+            ${bodyPhoto ? `<div class="avatar"><img src="${bodyPhoto}"/></div>` : `<div class="avatar">👤</div>`}
+            <div class="avatar-info">
+              <p>${profSet ? '已设置形象' : '设置虚拟形象'}</p>
+              <p>${profSet ? `${ht}cm / ${wt}kg${bodyPhoto ? ' · 已上传照片' : ''}` : '设置后可使用AI试穿'}</p>
+            </div>
+          </div>`;
+
+        if (!bodyPhoto) {
+          html += `<p class="form-label">上传全身照（可选）</p>
+            <div class="photo-picker">
+              <button class="photo-btn" onclick="document.getElementById('bodyCam').click()">📷 拍照</button>
+              <button class="photo-btn" onclick="document.getElementById('bodyFile').click()">🖼️ 相册</button>
+            </div>
+            <input id="bodyCam" type="file" accept="image/*" capture="environment" onchange="handleBodyPhoto(this.files[0])" style="display:none"/>
+            <input id="bodyFile" type="file" accept="image/*" onchange="handleBodyPhoto(this.files[0])" style="display:none"/>`;
+        } else {
+          html += `<button class="photo-btn" onclick="state.bodyPhoto=null;render();">移除全身照</button>`;
+        }
+
+        const tipsKey = 'bodyTips';
+        html += `<div class="tips-panel">
+          <button class="tips-header ${tipsOpen[tipsKey] ? 'open' : ''}" onclick="state.tipsOpen['${tipsKey}']=!state.tipsOpen['${tipsKey}'];render();">
+            <span>📷 全身照拍摄指南（点击展开）</span>
+            <span style="transform:${tipsOpen[tipsKey] ? 'rotate(180deg)' : 'none'};transition:transform .2s;font-size:12px;">▼</span>
+          </button>
+          <div class="tips-content ${tipsOpen[tipsKey] ? 'open' : ''}">
+            ${BODY_TIPS.map(t => `<div class="tip-row"><span class="tip-icon">${t.icon}</span><div class="tip-text"><p>${t.title}</p><p>${t.desc}</p></div></div>`).join('')}
+          </div>
+        </div>`;
+
+        html += `<div class="form-row" style="margin:12px 0;">
+          <div class="form-col"><label class="form-label">身高 (cm)</label><input class="form-input" type="number" value="${ht}" oninput="state.ht=this.value"/></div>
+          <div class="form-col"><label class="form-label">体重 (kg)</label><input class="form-input" type="number" value="${wt}" oninput="state.wt=this.value"/></div>
+        </div>
+        <button class="btn-action btn-header" style="width:100%;" onclick="state.profSet=true;showToast('设置成功！');render();">保存身型设置</button>
+        </div>`;
+
+        html += `<div class="menu-list">
+          <div class="menu-row" onclick="state.showWish='view';render();">
+            <div class="menu-icon">💝</div>
+            <div class="menu-text"><p>我的心愿单</p><p>想买但还没买的单品</p></div>
+            <span style="font-size:13px;color:#999;margin-right:4px;">${wishlist.length}</span>
+            <span class="menu-arrow">›</span>
+          </div>
+          <div class="menu-row" onclick="state.showLog=true;render();">
+            <div class="menu-icon">📝</div>
+            <div class="menu-text"><p>产品日志</p><p>查看更新和反馈处理进度</p></div>
+            <span class="menu-badge">NEW</span>
+            <span class="menu-arrow">›</span>
+          </div>
+          <div class="menu-row" onclick="state.showFeedback=true;render();">
+            <div class="menu-icon">💬</div>
+            <div class="menu-text"><p>意见反馈</p><p>功能建议 / 问题报告</p></div>
+            ${state.mySubmissions.length ? `<span style="font-size:13px;color:#999;margin-right:4px;">${state.mySubmissions.length}</span>` : ''}
+            <span class="menu-arrow">›</span>
+          </div>
+        </div>`;
+
+        html += `<div class="stats-card"><h4>衣橱统计</h4><div class="stats-grid">
+          ${[{l:'单品',v:items.length,c:'#FF6B6B15',c2:'#FF6B6B'},{l:'方案',v:saved.length,c:'#4ECDC415',c2:'#4ECDC4'},{l:'心愿',v:wishlist.length,c:'#F9D56E15',c2:'#F9D56E'}].map(s =>
+            `<div class="stat-item" style="--c:${s.c};--c2:${s.c2}"><p>${s.v}</p><p>${s.l}</p></div>`
+          ).join('')}
+        </div></div>`;
+      }
+
+      html += `</div>`;
+
+      html += `<div class="tab-bar">`;
+      [{id:"wardrobe",icon:"👔",l:"衣橱"},{id:"outfit",icon:"✨",l:"搭配"},{id:"saved",icon:"💾",l:"方案"},{id:"profile",icon:"👤",l:"我的"}].forEach(t => {
+        html += `<button class="tab-btn ${tab === t.id ? 'active' : ''}" onclick="state.tab='${t.id}';render();">
+          <span>${t.icon}</span><span>${t.l}</span>
+        </button>`;
+      });
+      html += `</div>`;
+
+      // Modals
+      html += renderModals();
+
+      app.innerHTML = html;
+    }
+
+    function handleBodyPhoto(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        state.bodyPhoto = e.target.result;
+        showToast("全身照已上传！");
+        render();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderModals() {
+      let html = '';
+
+      if (state.showWish) {
+        html += `<div class="modal-overlay" onclick="state.showWish=false;render();"><div class="modal-content" onclick="event.stopPropagation();"><div class="modal-pill"></div>`;
+        if (state.showWish === 'view') {
+          html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <h3 style="margin:0;font-size:18px;font-weight:700;">💝 我的心愿单</h3>
+            <button style="background:#1A1A1A;color:#fff;border:none;border-radius:16px;padding:6px 14px;font-size:13px;cursor:pointer;" onclick="state.showWish=true;render();">+ 添加</button>
+          </div>`;
+          if (state.wishlist.length === 0) {
+            html += `<div class="empty-state" style="padding:40px 20px;"><div class="icon" style="font-size:40px;">💭</div><p style="font-size:14px;">还没有心愿单</p><p style="font-size:12px;color:#BBB;margin:6px 0 0;">搭配时发现缺一件单品？加入心愿单记录下来</p></div>`;
+          } else {
+            state.wishlist.forEach(w => {
+              const cat = CATS.find(c => c.id === w.category);
+              html += `<div class="wishlist-item">
+                <div class="wishlist-icon" style="--c:${cat.color}20;">${cat.icon}</div>
+                <div class="wishlist-text">
+                  <p>${w.desc}</p>
+                  <div class="wishlist-tags">
+                    <span class="wishlist-tag cat" style="--c:${cat.color}20;--c2:${cat.color};">${cat.name}</span>
+                    ${w.color ? `<span class="wishlist-tag meta">${w.color}</span>` : ''}
+                    ${w.budget ? `<span class="wishlist-tag meta">¥${w.budget}</span>` : ''}
+                  </div>
+                  <p class="wishlist-date">${w.date}</p>
+                </div>
+                <button class="wishlist-del" onclick="removeWishlist(${w.id})">×</button>
+              </div>`;
+            });
+          }
+          html += `<div class="info-box" style="margin-top:16px;"><p>💡 未来版本将根据你的心愿单智能推荐相似单品，并支持一键跳转购买。</p></div>`;
+        } else {
+          html += `<h3 class="modal-title">💭 加入心愿单</h3>
+            <p style="margin:0 0 16px;font-size:13px;color:#999;text-align:center;">记录你想要的单品，便于后续购买参考</p>`;
+
+          html += `<div style="margin-bottom:14px;"><p class="form-label" style="margin-bottom:8px;">品类</p><div class="cat-bar" style="padding:0;">
+            ${CATS.map(c => `<button class="cat-btn ${state.wishCat === c.id ? 'active' : ''}" onclick="state.wishCat='${c.id}';render();">${c.icon} ${c.name}</button>`).join('')}
+          </div></div>`;
+
+          html += `<div style="margin-bottom:14px;"><p class="form-label">描述 *</p><input class="form-input" value="${state.wishDesc}" oninput="state.wishDesc=this.value" placeholder="例如：白色宽松廓形衬衫"/></div>`;
+
+          html += `<div class="form-row" style="margin-bottom:16px;">
+            <div class="form-col"><p class="form-label">期望颜色</p><input class="form-input" value="${state.wishColor}" oninput="state.wishColor=this.value" placeholder="白/米白"/></div>
+            <div class="form-col"><p class="form-label">预算 (¥)</p><input class="form-input" type="number" value="${state.wishBudget}" oninput="state.wishBudget=this.value" placeholder="300"/></div>
+          </div>`;
+
+          html += `<button class="btn-action btn-header" style="width:100%;" onclick="addWishlistItem()">加入心愿单</button>`;
+        }
+        html += `</div></div>`;
+      }
+
+      if (state.showLog) {
+        html += `<div class="modal-overlay" onclick="state.showLog=false;render();"><div class="modal-content" onclick="event.stopPropagation();"><div class="modal-pill"></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:18px;font-weight:700;">📝 产品日志</h3>
+            <span style="font-size:10px;color:#fff;background:#27AE60;padding:2px 8px;border-radius:8px;">实时更新</span>
+          </div>
+          <p style="margin:0 0 16px;font-size:12px;color:#999;">感谢每一位早期用户的建议，我们会认真对待每一条反馈</p>`;
+
+        SAMPLE_LOG.forEach(log => {
+          const colors = { update: '#3498DB', feedback: '#27AE60', roadmap: '#F39C12' };
+          const icons = { update: '🚀', feedback: '✅', roadmap: '🔮' };
+          html += `<div class="log-item">
+            <div style="display:flex;flex-direction:column;align-items:center;padding-top:4px;">
+              <div class="log-icon" style="--c:${colors[log.type]}20;">${icons[log.type]}</div>
+            </div>
+            <div class="log-content">
+              <div class="log-tags">
+                <span class="log-tag ${log.type}">${log.type === 'update' ? '版本更新' : log.type === 'feedback' ? '已处理反馈' : '规划中'}</span>
+                ${log.version ? `<span class="log-date">${log.version}</span>` : ''}
+                <span class="log-date">${log.date}</span>
+              </div>
+              <p class="log-title">${log.title}</p>
+              <p class="log-desc">${log.content}</p>
+              ${log.status ? `<span class="log-status">状态：${log.status}</span>` : ''}
+            </div>
+          </div>`;
+        });
+
+        html += `<div class="info-box gray" style="margin-top:8px;"><p>有想法或遇到问题？欢迎在「意见反馈」中告诉我们，你的建议可能会出现在下一次的更新日志里 🙌</p></div>`;
+        html += `</div></div>`;
+      }
+
+      if (state.showFeedback) {
+        html += `<div class="modal-overlay" onclick="state.showFeedback=false;render();"><div class="modal-content" onclick="event.stopPropagation();"><div class="modal-pill"></div>
+          <h3 class="modal-title">💬 意见反馈</h3>
+          <p style="margin:0 0 16px;font-size:12px;color:#999;text-align:center;">你的每一条反馈都会被认真阅读</p>
+
+          <div style="margin-bottom:14px;">
+            <p class="form-label" style="margin-bottom:8px;">反馈类型</p>
+            <div class="fb-types">
+              ${[{id:"bug",name:"🐛 问题报告",c:"#E74C3C"},{id:"feature",name:"💡 功能建议",c:"#F39C12"},{id:"praise",name:"❤️ 喜欢/表扬",c:"#E91E63"},{id:"other",name:"💬 其他",c:"#3498DB"}].map(t =>
+                `<button class="fb-type ${state.fbType === t.id ? 'active' : ''}" style="${state.fbType === t.id ? `--c:${t.c};--c2:${t.c}15;` : ''}" onclick="state.fbType='${t.id}';render();">${t.name}</button>`
+              ).join('')}
+            </div>
+          </div>`;
+
+          const ph = { bug: "请描述具体问题和复现步骤...", feature: "希望增加什么功能？能解决什么问题？", praise: "哪些功能让你觉得好用？", other: "请描述你的想法..." };
+          html += `<div style="margin-bottom:14px;"><p class="form-label">详细描述 *</p>
+            <textarea style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid #E8E5E0;font-size:14px;background:#FAFAF8;outline:none;font-family:inherit;resize:vertical;line-height:1.5;min-height:100px;" placeholder="${ph[state.fbType]}" oninput="state.fbContent=this.value">${state.fbContent}</textarea>
+          </div>`;
+
+          html += `<div style="margin-bottom:16px;"><p class="form-label">联系方式（选填）</p>
+            <input class="form-input" value="${state.fbContact}" placeholder="微信/手机号/邮箱，方便我们联系你" oninput="state.fbContact=this.value"/>
+            <p style="margin:6px 0 0;font-size:11px;color:#BBB;">留下联系方式可以获得反馈处理通知</p>
+          </div>`;
+
+          if (state.mySubmissions.length > 0) {
+            html += `<div class="fb-history">
+              <h4>我的反馈历史（${state.mySubmissions.length}）</h4>
+              ${state.mySubmissions.slice(0,3).map(s => `
+                <div class="fb-item">
+                  <div class="fb-item-header"><span class="fb-item-date">${s.date}</span><span class="fb-item-status">${s.status}</span></div>
+                  <p class="fb-item-content">${s.content}</p>
+                </div>`).join('')}
+            </div>`;
+          }
+
+          html += `<button class="btn-action btn-header" style="width:100%;" onclick="submitFeedback()">提交反馈</button>`;
+        html += `</div></div>`;
+      }
+
+      if (state.showTryOn) {
+        html += `<div class="modal-overlay" onclick="state.showTryOn=false;state.tryDone=false;render();"><div class="modal-content" onclick="event.stopPropagation();"><div class="modal-pill"></div>
+          <h3 class="modal-title">✨ AI试穿效果</h3>
+          <div class="tryon-canvas">`;
+        if (state.tryLoad) {
+          html += `<div class="tryon-loader"><div class="loader"></div><p>AI生成中...</p></div>`;
+        } else if (state.tryDone) {
+          html += `<div class="tryon-result">${renderStaticBody({ ...state.outfit, pos: state.positions })}
+            <div class="tryon-badge">
+              <p>🎯 ${state.ht}cm / ${state.wt}kg${state.bodyPhoto ? ' · 已使用真实照片' : ''}</p>
+              <p>正式版将用VTON模型生成照片级试穿合成效果</p>
+            </div>
+          </div>`;
+        }
+        html += `</div>`;
+
+        html += `<div style="display:flex;gap:12px;margin-top:16px;">
+          <button class="btn-action btn-save" onclick="state.showTryOn=false;state.tryDone=false;render();">关闭</button>
+          <button class="btn-action btn-header" onclick="saveOutfit();state.showTryOn=false;state.tryDone=false;">保存方案</button>
+        </div>`;
+        html += `</div></div>`;
+      }
+
+      if (state.editItem) {
+        html += `<div class="modal-overlay" onclick="state.editItem=null;render();"><div class="modal-content" onclick="event.stopPropagation();"><div class="modal-pill"></div>
+          <div class="edit-preview" style="--c1:${state.eColor}20;--c2:${state.eColor}10;">
+            ${state.ePhoto ? `<img src="${state.ePhoto}"/>` : renderItemSVG({...state.editItem, color: state.eColor, category: state.eCat}, 64)}
+            <div class="edit-title">
+              <p>${state.eName}</p>
+              <p>${CATS.find(c => c.id === state.eCat)?.icon} ${CATS.find(c => c.id === state.eCat)?.name}</p>
+            </div>
+          </div>`;
+
+        html += `<div style="margin-bottom:14px;"><p class="form-label">单品照片</p>`;
+        if (state.eProcessing) {
+          html += `<div class="processing-state">
+            <div class="loader"></div>
+            <p>✂️ AI抠图中...</p>
+            <p>正在调用 remove.bg 去除背景</p>
+          </div>`;
+        } else if (state.ePhoto) {
+          html += `<div style="position:relative;display:inline-block;"><img src="${state.ePhoto}" style="width:100px;height:100px;object-fit:contain;border-radius:12px;border:1px solid #E8E5E0;background:repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 0 0/14px 14px;"/>
+            <button onclick="state.ePhoto=null;render();" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#E74C3C;color:#fff;border:none;font-size:12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3);">×</button>
+          </div>`;
+          if (state.eBgStatus === 'no-key') html += `<p class="api-key-hint" style="color:#F39C12;">🔧 使用本地智能抠图</p>`;
+          if (state.eBgStatus === 'failed') html += `<p class="api-key-hint" style="color:#F39C12;">🔧 云端不可用，已自动降级本地抠图</p>`;
+          if (state.eBgStatus === 'success') html += `<p class="api-key-hint" style="color:#27AE60;">✓ 背景已自动去除</p>`;
+        } else {
+          html += `<div class="photo-picker">
+            <button class="photo-btn" onclick="document.getElementById('editCam').click()">📷 拍照</button>
+            <button class="photo-btn" onclick="document.getElementById('editFile').click()">🖼️ 相册</button>
+          </div>
+          <input id="editCam" type="file" accept="image/*" capture="environment" onchange="handleEditPhoto(this.files[0])" style="display:none"/>
+          <input id="editFile" type="file" accept="image/*" onchange="handleEditPhoto(this.files[0])" style="display:none"/>`;
+        }
+        html += `</div>`;
+
+        html += `<div style="margin-bottom:14px;"><p class="form-label" style="margin-bottom:8px;">品类</p><div class="cat-bar" style="padding:0;">
+          ${CATS.map(c => `<button class="cat-btn ${state.eCat === c.id ? 'active' : ''}" onclick="state.eCat='${c.id}';render();">${c.icon} ${c.name}</button>`).join('')}
+        </div></div>`;
+
+        html += `<div style="margin-bottom:14px;"><p class="form-label">名称</p><input class="form-input" value="${state.eName}" oninput="state.eName=this.value"/></div>`;
+
+        if (!state.ePhoto) {
+          html += `<div style="margin-bottom:16px;"><p class="form-label">主色调（无照片时显示）</p>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="color" value="${state.eColor}" oninput="state.eColor=this.value;render();" style="width:44px;height:44px;border-radius:10px;border:1px solid #E8E5E0;cursor:pointer;"/>
+              <div style="width:44px;height:44px;border-radius:10px;background:${state.eColor};border:1px solid #E8E5E0;"></div>
+            </div>
+          </div>`;
+        }
+
+        html += `<div style="display:flex;gap:12px;margin-bottom:12px;">
+          <button class="btn-action btn-save" onclick="addToOutfit('${state.editItem.id}');state.editItem=null;state.tab='outfit';render();">去搭配</button>
+          <button class="btn-action btn-header" onclick="saveEdit()">保存修改</button>
+        </div>`;
+
+        if (!state.delCfm) {
+          html += `<button class="btn-action" style="width:100%;padding:14px 0;border-radius:14px;border:none;background:#FFF5F5;color:#E74C3C;" onclick="state.delCfm=true;render();">删除此单品</button>`;
+        } else {
+          html += `<div class="del-confirm"><p>确定删除「${state.editItem.name}」？</p>
+            <div class="del-actions">
+              <button style="border:1px solid #E8E5E0;background:#fff;color:#666;" onclick="state.delCfm=false;render();">取消</button>
+              <button style="border:none;background:#E74C3C;color:#fff;font-weight:600;" onclick="deleteItem()">确认删除</button>
+            </div></div>`;
+        }
+        html += `</div></div>`;
+      }
+
+      if (state.showAdd) {
+        html += `<div class="modal-overlay" onclick="state.showAdd=false;render();"><div class="modal-content" onclick="event.stopPropagation();"><div class="modal-pill"></div>
+          <h3 class="modal-title">添加单品</h3>`;
+
+        html += `<div style="margin-bottom:14px;">`;
+        if (state.nProcessing) {
+          html += `<div class="processing-state">
+            <div class="loader"></div>
+            <p>✂️ AI抠图中...</p>
+            <p>正在调用 remove.bg 去除背景</p>
+          </div>`;
+        } else if (state.nPhoto) {
+          html += `<div style="text-align:center;"><div style="position:relative;display:inline-block;">
+            <img src="${state.nPhoto}" style="width:120px;height:120px;object-fit:contain;border-radius:14px;border:1px solid #E8E5E0;background:repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 0 0/14px 14px;"/>
+            <button onclick="state.nPhoto=null;state.nBgStatus='';render();" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#E74C3C;color:#fff;border:none;font-size:12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3);">×</button>
+          </div>`;
+          if (state.nBgStatus === 'no-key') html += `<p class="api-key-hint" style="color:#F39C12;">🔧 使用本地智能抠图</p>`;
+          if (state.nBgStatus === 'failed') html += `<p class="api-key-hint" style="color:#F39C12;">🔧 云端不可用，已自动降级本地抠图</p>`;
+          if (state.nBgStatus === 'success') html += `<p class="api-key-hint" style="color:#27AE60;">✓ 照片已上传，背景已自动去除</p>`;
+          html += `</div>`;
+        } else {
+          html += `<p class="form-label">拍照/上传单品照片</p>
+            <div class="photo-picker">
+              <button class="photo-btn" onclick="document.getElementById('addCam').click()">📷 拍照</button>
+              <button class="photo-btn" onclick="document.getElementById('addFile').click()">🖼️ 相册</button>
+            </div>
+            <input id="addCam" type="file" accept="image/*" capture="environment" onchange="handleAddPhoto(this.files[0])" style="display:none"/>
+            <input id="addFile" type="file" accept="image/*" onchange="handleAddPhoto(this.files[0])" style="display:none"/>`;
+        }
+        html += `</div>`;
+
+        const tipsKey = 'clothTips';
+        html += `<div class="tips-panel" style="margin-bottom:14px;">
+          <button class="tips-header ${state.tipsOpen[tipsKey] ? 'open' : ''}" onclick="state.tipsOpen['${tipsKey}']=!state.tipsOpen['${tipsKey}'];render();">
+            <span>📷 衣物拍摄指南（点击展开）</span>
+            <span style="transform:${state.tipsOpen[tipsKey] ? 'rotate(180deg)' : 'none'};transition:transform .2s;font-size:12px;">▼</span>
+          </button>
+          <div class="tips-content ${state.tipsOpen[tipsKey] ? 'open' : ''}">
+            ${CLOTH_TIPS.map(t => `<div class="tip-row"><span class="tip-icon">${t.icon}</span><div class="tip-text"><p>${t.title}</p><p>${t.desc}</p></div></div>`).join('')}
+          </div>
+        </div>`;
+
+        html += `<div style="margin-bottom:14px;"><p class="form-label" style="margin-bottom:8px;">品类</p><div class="cat-bar" style="padding:0;">
+          ${CATS.map(c => `<button class="cat-btn ${state.nCat === c.id ? 'active' : ''}" onclick="state.nCat='${c.id}';render();">${c.icon} ${c.name}</button>`).join('')}
+        </div></div>`;
+
+        html += `<div style="margin-bottom:14px;"><p class="form-label">名称</p><input class="form-input" value="${state.nName}" oninput="state.nName=this.value" placeholder="例如：白色圆领T恤"/></div>`;
+
+        if (!state.nPhoto) {
+          html += `<div style="margin-bottom:14px;"><p class="form-label">主色调（无照片时显示）</p>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="color" value="${state.nColor}" oninput="state.nColor=this.value;render();" style="width:44px;height:44px;border-radius:10px;border:1px solid #E8E5E0;cursor:pointer;"/>
+              <span style="font-size:13px;color:#999;">点击选颜色</span>
+            </div>
+          </div>`;
+        }
+
+        html += `<button class="btn-action btn-header" style="width:100%;" onclick="addItem()">添加到衣橱</button>`;
+        html += `</div></div>`;
+      }
+
+      return html;
+    }
+
+    render();
+    </script>
+  </body>
+</html>
+      )
+    }
+
+    render();
+  </script>
+</body>
+</html>
